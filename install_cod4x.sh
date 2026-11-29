@@ -13,6 +13,7 @@ MAX_CLIENTS="${MAX_CLIENTS:-32}"
 PUNKBUSTER="${PUNKBUSTER:-1}"
 XMODEL_COUNT="${XMODEL_COUNT:-1200}"
 RCON_PASS="${RCON_PASS:-cod4host123}"
+KEEP_CACHE="${KEEP_CACHE:-0}"
 
 C_GRN="\033[1;32m"; C_YEL="\033[1;33m"; C_RED="\033[1;31m"; C_OFF="\033[0m"
 info()  { echo -e "${C_GRN}[+]${C_OFF} $*"; }
@@ -116,12 +117,15 @@ extract_flat() {
     tmp="$(mktemp -d -p "$CACHE_DIR")"
     unzip -q -o "$zip" -d "$tmp"
     shopt -s dotglob nullglob
-    local items=("$tmp"/*)
-    if [[ ${#items[@]} -eq 1 && -d "${items[0]}" ]]; then
-        cp -a "${items[0]}"/. "$dest"/
+    local bin src items
+    bin="$(find "$tmp" -type f -name 'cod4x*_dedrun' | head -n1 || true)"
+    if [[ -n "$bin" ]]; then
+        src="$(dirname "$bin")"
     else
-        cp -a "$tmp"/. "$dest"/
+        items=("$tmp"/*)
+        if [[ ${#items[@]} -eq 1 && -d "${items[0]}" ]]; then src="${items[0]}"; else src="$tmp"; fi
     fi
+    cp -a "$src"/. "$dest"/
     shopt -u dotglob nullglob
     rm -rf "$tmp"
 }
@@ -218,8 +222,9 @@ TMP="\$(mktemp -d -p "\$PWD")"
 curl -fL --retry 3 -o "\$TMP/cod4x.zip" "${COD4X_URL}"
 unzip -q -o "\$TMP/cod4x.zip" -d "\$TMP/x"
 shopt -s dotglob nullglob
-items=("\$TMP"/x/*)
-if [[ \${#items[@]} -eq 1 && -d "\${items[0]}" ]]; then cp -a "\${items[0]}"/. .; else cp -a "\$TMP"/x/. .; fi
+BINPATH="\$(find "\$TMP/x" -type f -name 'cod4x*_dedrun' | head -n1)"
+[[ -n "\$BINPATH" ]] && SRC="\$(dirname "\$BINPATH")" || SRC="\$TMP/x"
+cp -a "\$SRC"/. .
 chmod +x ${BIN}
 rm -rf "\$TMP"
 echo "CoD4X updated. Restart the server: ./stop.sh && ./start.sh"
@@ -232,6 +237,11 @@ if command -v ufw >/dev/null 2>&1 && $SUDO ufw status 2>/dev/null | grep -q "Sta
     $SUDO ufw allow "${SERVER_PORT}/udp" || true
 else
     warn "Remember to open UDP port ${SERVER_PORT} in your firewall."
+fi
+
+if [[ "$KEEP_CACHE" != "1" ]]; then
+    info "Removing downloaded zip files to free disk space..."
+    rm -f "$BASE_ZIP" "$COD4X_ZIP" "$PROMOD_ZIP"
 fi
 
 echo
