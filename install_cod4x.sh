@@ -113,10 +113,24 @@ fi
 
 mkdir -p "$SERVER_DIR"
 
+unzip_progress() {
+    local zip="$1" dest="$2" total i=0 pct fill
+    total="$(unzip -Z1 "$zip" | wc -l)"
+    [[ "$total" -lt 1 ]] && total=1
+    unzip -o "$zip" -d "$dest" | while read -r _; do
+        i=$((i + 1))
+        pct=$((i * 100 / total))
+        [[ $pct -gt 100 ]] && pct=100
+        fill=$((pct * 40 / 100))
+        printf "\r  [%-40s] %3d%%" "$(printf '#%.0s' $(seq 1 "$fill"))" "$pct" >&2
+    done
+    printf "\r  [%-40s] 100%%\n" "########################################" >&2
+}
+
 extract_flat() {
     local zip="$1" dest="$2" tmp
     tmp="$(mktemp -d -p "$CACHE_DIR")"
-    unzip -q -o "$zip" -d "$tmp"
+    unzip_progress "$zip" "$tmp"
     shopt -s dotglob nullglob
     local bin src items
     bin="$(find "$tmp" -type f -name 'cod4x*_dedrun' | head -n1 || true)"
@@ -140,7 +154,7 @@ extract_flat "$COD4X_ZIP" "$SERVER_DIR"
 if [[ -n "$PROMOD_URL" ]]; then
     info "Extracting PromodLive into $SERVER_DIR ..."
     PM_TMP="$(mktemp -d -p "$CACHE_DIR")"
-    unzip -q -o "$PROMOD_ZIP" -d "$PM_TMP"
+    unzip_progress "$PROMOD_ZIP" "$PM_TMP"
     PM_SRC="$(find "$PM_TMP" -type d -iname 'pml220' | head -n1 || true)"
     mkdir -p "$SERVER_DIR/mods"
     if [[ -n "$PM_SRC" ]]; then
