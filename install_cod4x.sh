@@ -177,22 +177,24 @@ chmod +x "$SERVER_DIR/$BIN" 2>/dev/null || true
 info "Server binary: $BIN"
 
 mkdir -p "$SERVER_DIR/main"
+CFG_DIR="$SERVER_DIR/${FS_GAME:-main}"
+mkdir -p "$CFG_DIR"
 
 if [[ -n "$FS_GAME" && ! -d "$SERVER_DIR/$FS_GAME" ]]; then
     warn "Mod folder '$FS_GAME' not found in $SERVER_DIR."
 fi
 
-if [[ -n "$CFG_URL" ]] && curl -fsL --retry 3 -o "$SERVER_DIR/main/server.cfg.new" "$CFG_URL"; then
-    mv -f "$SERVER_DIR/main/server.cfg.new" "$SERVER_DIR/main/server.cfg"
+if [[ -n "$CFG_URL" ]] && curl -fsL --retry 3 -o "$CFG_DIR/server.cfg.new" "$CFG_URL"; then
+    mv -f "$CFG_DIR/server.cfg.new" "$CFG_DIR/server.cfg"
     info "Installed server.cfg from $CFG_URL"
 else
-    rm -f "$SERVER_DIR/main/server.cfg.new"
+    rm -f "$CFG_DIR/server.cfg.new"
     [[ -n "$CFG_URL" ]] && warn "Could not download server.cfg, using the default one."
 fi
 
-if [[ ! -f "$SERVER_DIR/main/server.cfg" ]]; then
-    info "Creating default main/server.cfg"
-    cat > "$SERVER_DIR/main/server.cfg" <<EOF
+if [[ ! -f "$CFG_DIR/server.cfg" ]]; then
+    info "Creating default server.cfg"
+    cat > "$CFG_DIR/server.cfg" <<EOF
 set sv_hostname "${SERVER_NAME}"
 set sv_maxclients "${MAX_CLIENTS}"
 set g_gametype "war"
@@ -273,7 +275,7 @@ echo "    Start   : ${SERVER_DIR}/start.sh"
 echo "    Stop    : ${SERVER_DIR}/stop.sh"
 echo "    Console : screen -r ${SESSION}"
 echo "    Update  : ${SERVER_DIR}/update_cod4x.sh"
-echo "    Config  : ${SERVER_DIR}/main/server.cfg"
+echo "    Config  : ${CFG_DIR}/server.cfg"
 echo
 START_NOW="$(ask "Start the server now? [y/N]: " n)"
 [[ "${START_NOW,,}" == "y" ]] && "$SERVER_DIR/start.sh"
