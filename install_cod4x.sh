@@ -4,6 +4,7 @@ set -euo pipefail
 GDRIVE_FILE_ID="1-5Z7MoZcinQJOL1JO-NZsnc6wdosF5Xw"
 COD4X_URL="https://cod4x.ovh/uploads/short-url/59kvOM9hBabZjPJRlLX029BcskI.zip"
 PROMOD_URL="${PROMOD_URL:-https://promod.github.io/releases/promodlive220_eu.zip}"
+CFG_URL="${CFG_URL:-https://raw.githubusercontent.com/xoxod33p/cod4x-linux-server-installer/main/server.cfg}"
 
 DEFAULT_BASE_DIR="$HOME/cod4servers"
 CACHE_DIR="$HOME/.cache/cod4x-installer"
@@ -165,6 +166,14 @@ mkdir -p "$SERVER_DIR/main"
 
 if [[ -n "$FS_GAME" && ! -d "$SERVER_DIR/$FS_GAME" ]]; then
     warn "Mod folder '$FS_GAME' not found in $SERVER_DIR."
+fi
+
+if [[ -n "$CFG_URL" ]] && curl -fsL --retry 3 -o "$SERVER_DIR/main/server.cfg.new" "$CFG_URL"; then
+    mv -f "$SERVER_DIR/main/server.cfg.new" "$SERVER_DIR/main/server.cfg"
+    info "Installed server.cfg from $CFG_URL"
+else
+    rm -f "$SERVER_DIR/main/server.cfg.new"
+    [[ -n "$CFG_URL" ]] && warn "Could not download server.cfg, using the default one."
 fi
 
 if [[ ! -f "$SERVER_DIR/main/server.cfg" ]]; then
