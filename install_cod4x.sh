@@ -113,7 +113,7 @@ mkdir -p "$SERVER_DIR"
 
 extract_flat() {
     local zip="$1" dest="$2" tmp
-    tmp="$(mktemp -d)"
+    tmp="$(mktemp -d -p "$CACHE_DIR")"
     unzip -q -o "$zip" -d "$tmp"
     shopt -s dotglob nullglob
     local items=("$tmp"/*)
@@ -134,7 +134,7 @@ extract_flat "$COD4X_ZIP" "$SERVER_DIR"
 
 if [[ -n "$PROMOD_URL" ]]; then
     info "Extracting PromodLive into $SERVER_DIR ..."
-    PM_TMP="$(mktemp -d)"
+    PM_TMP="$(mktemp -d -p "$CACHE_DIR")"
     unzip -q -o "$PROMOD_ZIP" -d "$PM_TMP"
     PM_SRC="$(find "$PM_TMP" -type d -iname 'pml220' | head -n1 || true)"
     mkdir -p "$SERVER_DIR/mods"
@@ -214,7 +214,7 @@ cat > "$SERVER_DIR/update_cod4x.sh" <<EOF
 #!/usr/bin/env bash
 set -e
 cd "\$(dirname "\$0")"
-TMP="\$(mktemp -d)"
+TMP="\$(mktemp -d -p "\$PWD")"
 curl -fL --retry 3 -o "\$TMP/cod4x.zip" "${COD4X_URL}"
 unzip -q -o "\$TMP/cod4x.zip" -d "\$TMP/x"
 shopt -s dotglob nullglob
